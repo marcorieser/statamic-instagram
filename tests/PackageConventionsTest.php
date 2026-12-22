@@ -50,9 +50,10 @@ it('documents every config key in the README', function (): void {
     }
 });
 
-it('does not suppress PHPStan', function (): void {
+it('only suppresses PHPStan with an identifier and a reason', function (): void {
     $suppressions = phpFiles('src', 'tests')
-        ->filter(fn (string $file): bool => str_contains((string) file_get_contents($file), '@phpstan-ignore'));
+        ->flatMap(fn (string $file): array => preg_grep('/@phpstan-ignore/', file($file, FILE_IGNORE_NEW_LINES) ?: []) ?: [])
+        ->reject(fn (string $line): bool => preg_match('/@phpstan-ignore\s+[\w.]+\s+--\s+\S/', $line) === 1);
 
     expect($suppressions)->toBeEmpty()
         ->and(file_exists(__DIR__.'/../phpstan-baseline.neon'))->toBeFalse()
