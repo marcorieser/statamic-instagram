@@ -9,6 +9,12 @@
 - Supports Instagram login and Unified login
 - Auto refreshing of Instagram login Access Tokens
 
+## Requirements
+
+- PHP 8.5+
+- Laravel 13+
+- Statamic 6.11+
+
 ## How to Install
 
 You can install this addon via Composer:
@@ -169,9 +175,6 @@ You can manipulate external Instagram image URLs with Glide as usual:
     {{ /glide }}
 {{ /instagram:feed }}
 ```
-
-_Since Statamic `v5.43.0`, Glide supports external URLs with query params. Therefore, `v2` of this addon removes the ability to proxy images and drops the `ig_proxy` modifier._ 
-
 
 ### Refreshing Tokens
 
