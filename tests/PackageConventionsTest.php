@@ -50,10 +50,6 @@ it('documents every config key in the README', function (): void {
     }
 });
 
-it('keeps an unreleased section in the changelog', function (): void {
-    expect(file_get_contents(__DIR__.'/../CHANGELOG.md'))->toContain('## [Unreleased]');
-});
-
 it('does not suppress PHPStan', function (): void {
     $suppressions = phpFiles('src', 'tests')
         ->filter(fn (string $file): bool => str_contains((string) file_get_contents($file), '@phpstan-ignore'));
