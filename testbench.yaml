@@ -1,0 +1,31 @@
+laravel: '@testbench'
+
+providers:
+  - Workbench\App\Providers\WorkbenchServiceProvider
+  - MarcoRieser\StatamicInstagram\ServiceProvider
+
+env:
+  # Statamic's CheckComposerJsonScripts middleware inspects the skeleton's composer.json
+  # unless the app is in the testing environment.
+  - APP_ENV=testing
+  - APP_NAME="Statamic Instagram Workbench"
+  - APP_DEBUG=true
+  - CACHE_STORE=file
+  - SESSION_DRIVER=file
+  - QUEUE_CONNECTION=sync
+
+workbench:
+  start: '/'
+  install: false
+  health: false
+  discovers:
+    web: true
+    api: false
+    commands: false
+    components: false
+    factories: false
+    views: true
+  sync:
+    - from: storage
+      to: workbench/storage
+      reverse: true

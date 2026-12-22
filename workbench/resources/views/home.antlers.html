@@ -1,0 +1,13 @@
+<h1>{{ title }}</h1>
+<p>A minimal Statamic 6 site for manually testing the addon. Start it with <code>INSTAGRAM_ACCESS_TOKEN=your-token composer serve</code> (add <code>INSTAGRAM_LOGIN_METHOD=instagram</code> for an Instagram login token).</p>
+
+{{ instagram:profile }}
+    <h2>@{{ username }}</h2>
+    <p>{{ media_count }} posts</p>
+{{ /instagram:profile }}
+
+<ul>
+    {{ instagram:feed limit="6" }}
+        <li><a href="{{ permalink }}">{{ caption | truncate:60 }}</a></li>
+    {{ /instagram:feed }}
+</ul>
