@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  pint:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,7 +15,9 @@ jobs:
           php-version: '8.5'
           coverage: none
       - run: composer install --no-interaction --prefer-dist
+      - run: composer analyse
       - run: composer lint:check
+      - run: composer refactor:check
 
   pest:
     runs-on: ubuntu-latest
