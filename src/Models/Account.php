@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MarcoRieser\StatamicInstagram\Models;
 
-use Illuminate\Support\Arr;
 use InvalidArgumentException;
+use MarcoRieser\StatamicInstagram\ApiData;
 
 class Account
 {
@@ -14,29 +16,25 @@ class Account
         public ?string $userId = null,
     ) {}
 
-    public function usesUnifiedLogin(): bool
-    {
-        return $this->loginMethod === 'unified';
-    }
-
+    /**
+     * @param  array<array-key, mixed>  $data
+     */
     public static function fromConfig(array $data): self
     {
-        if (! ($handle = Arr::get($data, 'handle'))) {
-            throw new InvalidArgumentException("The account doesn't have a valid handle");
-        }
+        $handle = ApiData::string($data, 'handle') ?: throw new InvalidArgumentException("The account doesn't have a valid handle");
+        $accessToken = ApiData::string($data, 'access_token') ?: throw new InvalidArgumentException("The account doesn't have a valid access_token");
 
-        if (! ($accessToken = Arr::get($data, 'access_token'))) {
-            throw new InvalidArgumentException("The account doesn't have a valid access_token");
-        }
-
-        $loginMethod = Arr::get($data, 'login_method', 'unified');
+        $loginMethod = ApiData::string($data, 'login_method') ?? 'unified';
 
         if (! in_array($loginMethod, ['instagram', 'unified'], true)) {
             throw new InvalidArgumentException("The account has an invalid login_method \"$loginMethod\". Use \"instagram\" or \"unified\".");
         }
 
-        $userId = Arr::get($data, 'user_id');
+        return new self($handle, $accessToken, $loginMethod, ApiData::string($data, 'user_id') ?: null);
+    }
 
-        return new self($handle, $accessToken, $loginMethod, $userId ? (string) $userId : null);
+    public function usesUnifiedLogin(): bool
+    {
+        return $this->loginMethod === 'unified';
     }
 }

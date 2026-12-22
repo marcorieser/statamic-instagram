@@ -1,12 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MarcoRieser\StatamicInstagram\Tests;
 
 use MarcoRieser\StatamicInstagram\ServiceProvider;
+use Override;
 use Statamic\Testing\AddonTestCase;
 
 abstract class TestCase extends AddonTestCase
 {
+    #[Override]
     protected string $addonServiceProvider = ServiceProvider::class;
 
     protected function resolveApplicationConfiguration($app): void

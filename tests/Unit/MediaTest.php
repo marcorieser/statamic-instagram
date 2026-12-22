@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Support\Carbon;
 use MarcoRieser\StatamicInstagram\Models\Media;
 
-it('casts api data', function () {
+it('casts api data', function (): void {
     $media = Media::fromApiData([
         'id' => 1,
         'caption' => 'Hello',
@@ -27,19 +29,19 @@ it('casts api data', function () {
         ->and($media->children->first()->media_type)->toBe('image');
 });
 
-it('keeps zero and false values', function () {
+it('keeps zero and false values', function (): void {
     $media = Media::fromApiData(['id' => 1, 'comments_count' => 0, 'like_count' => 0, 'is_shared_to_feed' => false]);
 
     expect($media->values())->toMatchArray(['comments_count' => 0, 'like_count' => 0, 'is_shared_to_feed' => false]);
 });
 
-it('omits null values and sorts keys', function () {
+it('omits null values and sorts keys', function (): void {
     $values = Media::fromApiData(['id' => 1, 'permalink' => 'p'])->values();
 
     expect($values)->toBe(['id' => 1, 'permalink' => 'p']);
 });
 
-it('caches itself by id', function () {
+it('caches itself by id', function (): void {
     $media = Media::fromApiData(['id' => 99]);
 
     expect(Cache::get('instagram_media_99'))->toEqual($media);
