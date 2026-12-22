@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -9,6 +10,9 @@ use Illuminate\Support\ItemNotFoundException;
 use MarcoRieser\StatamicInstagram\InstagramAPI;
 use MarcoRieser\StatamicInstagram\Models\Media;
 use MarcoRieser\StatamicInstagram\Models\Profile;
+use MarcoRieser\StatamicInstagram\ServiceProvider;
+
+covers(InstagramAPI::class, Media::class, Profile::class, ServiceProvider::class);
 
 function api(?string $handle = null): InstagramAPI
 {
@@ -28,7 +32,7 @@ it('fetches and caches the feed', function (): void {
         ->and(api()->feed())->toHaveCount(1);
 
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request): bool => $request['access_token'] === 'token' && $request['limit'] === 12);
+    Http::assertSent(fn (Request $request): bool => $request['access_token'] === 'token' && $request['limit'] === 12);
 });
 
 it('keeps cached models usable after a serialization round trip', function (): void {
@@ -40,10 +44,10 @@ it('keeps cached models usable after a serialization round trip', function (): v
     api()->feed();
     api()->profile();
 
-    expect(api()->feed()->first())->toBeInstanceOf(Media::class)
-        ->and(api()->feed()->first()->permalink)->toBe('p')
-        ->and(api()->feed()->first()->timestamp)->toBeInstanceOf(Carbon::class)
-        ->and(api()->profile())->toBeInstanceOf(Profile::class)
+    $media = api()->feed()->firstOrFail();
+
+    expect($media->permalink)->toBe('p')
+        ->and($media->timestamp)->toBeInstanceOf(Carbon::class)
         ->and(api()->profile()->username)->toBe('u');
 });
 
@@ -59,24 +63,24 @@ it('resolves child posts per child request when enabled', function (): void {
         'graph.instagram.com/v22.0/2*' => Http::response(['id' => 2, 'media_type' => 'IMAGE']),
     ]);
 
-    $children = api()->feed()->first()->children;
+    $children = api()->feed()->firstOrFail()->children;
 
-    expect($children)->toHaveCount(1)
-        ->and($children->first()->id)->toBe(2);
+    expect($children)->not->toBeNull()->toHaveCount(1)
+        ->and($children?->firstOrFail()->id)->toBe(2);
 });
 
 it('drops child posts when disabled', function (): void {
     Http::fake(['graph.instagram.com/v22.0/123/media*' => Http::response(['data' => [['id' => 1, 'children' => ['data' => [['id' => 2]]]]]])]);
 
-    expect(api()->feed()->first()->children)->toBeNull();
+    expect(api()->feed()->firstOrFail()->children)->toBeNull();
     Http::assertSentCount(1);
 });
 
 it('fetches a single media and serves it from cache afterwards', function (): void {
     Http::fake(['graph.instagram.com/v22.0/55*' => Http::response(['id' => 55, 'caption' => 'c'])]);
 
-    expect(api()->media(55)->caption)->toBe('c')
-        ->and(api()->media(55)->caption)->toBe('c');
+    expect(api()->media(55)?->caption)->toBe('c')
+        ->and(api()->media(55)?->caption)->toBe('c');
 
     Http::assertSentCount(1);
 });
@@ -129,7 +133,7 @@ it('uses the facebook graph for unified accounts', function (): void {
 
     api('unified')->feed();
 
-    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'https://graph.facebook.com/v26.0/456/media'));
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://graph.facebook.com/v26.0/456/media'));
 });
 
 describe('refreshAccessToken', function (): void {
@@ -166,5 +170,5 @@ it('accepts config values that arrive as strings from env()', function (): void 
 
     api()->feed();
 
-    Http::assertSent(fn ($request): bool => $request['limit'] === 5);
+    Http::assertSent(fn (Request $request): bool => $request['limit'] === 5);
 });

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Carbon;
 use MarcoRieser\StatamicInstagram\Models\Media;
 
+covers(Media::class);
+
 it('casts api data', function (): void {
     $media = Media::fromApiData([
         'id' => 1,
@@ -24,9 +26,9 @@ it('casts api data', function (): void {
         ->and($media->media_product_type)->toBe('feed')
         ->and($media->media_type)->toBe('carousel_album')
         ->and($media->timestamp)->toBeInstanceOf(Carbon::class)
-        ->and($media->children)->toHaveCount(1)
-        ->and($media->children->first())->toBeInstanceOf(Media::class)
-        ->and($media->children->first()->media_type)->toBe('image');
+        ->and($media->children)->not->toBeNull()->toHaveCount(1)
+        ->and($media->children?->firstOrFail())->toBeInstanceOf(Media::class)
+        ->and($media->children?->firstOrFail()->media_type)->toBe('image');
 });
 
 it('keeps zero and false values', function (): void {

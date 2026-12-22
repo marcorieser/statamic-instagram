@@ -87,7 +87,7 @@ class Media implements Augmentable
             'username' => $this->username,
             'children' => $this->children,
         ])
-            ->filter(fn ($value): bool => $value !== null)
+            ->filter(fn (mixed $value): bool => $value !== null)
             ->sortKeys()
             ->all();
     }

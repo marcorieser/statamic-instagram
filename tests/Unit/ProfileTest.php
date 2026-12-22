@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use MarcoRieser\StatamicInstagram\Models\Profile;
 
+covers(Profile::class);
+
 it('casts counts and drops null values', function (): void {
     $profile = Profile::fromApiData(['id' => 1, 'followers_count' => '10', 'follows_count' => 0, 'username' => 'u']);
 

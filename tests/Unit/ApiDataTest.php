@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use MarcoRieser\StatamicInstagram\ApiData;
 
+covers(ApiData::class);
+
 it('reads strings and ints as strings but nothing else', function (): void {
     $data = ['a' => 'x', 'b' => 7, 'c' => true, 'd' => 1.5, 'e' => ['x']];
 
