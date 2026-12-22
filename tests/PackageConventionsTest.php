@@ -39,8 +39,7 @@ it('documents every tag in the README', function (): void {
 
 it('documents every config key in the README', function (): void {
     $readme = (string) file_get_contents(__DIR__.'/../README.md');
-    $config = config()->array('statamic-instagram');
-    $keys = collect(Arr::dot(Arr::except($config, 'accounts')))
+    $keys = collect(Arr::dot(Arr::except(config()->array('statamic-instagram'), 'accounts')))
         ->keys()
         ->merge(array_keys(config()->array('statamic-instagram.accounts.0')));
 
