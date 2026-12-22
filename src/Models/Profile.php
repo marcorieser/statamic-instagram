@@ -9,7 +9,7 @@ use MarcoRieser\StatamicInstagram\ApiData;
 use Statamic\Contracts\Data\Augmentable;
 use Statamic\Data\HasAugmentedData;
 
-class Profile implements Augmentable
+final readonly class Profile implements Augmentable
 {
     use HasAugmentedData;
 
@@ -28,7 +28,7 @@ class Profile implements Augmentable
     /**
      * @param  array<array-key, mixed>  $profile
      */
-    public static function fromApiData(array $profile): self
+    public static function fromArray(array $profile): self
     {
         return new self(
             ApiData::int($profile, 'id') ?? throw new InvalidArgumentException('The profile data has no valid id.'),
@@ -41,6 +41,26 @@ class Profile implements Augmentable
             ApiData::string($profile, 'username'),
             ApiData::string($profile, 'website'),
         );
+    }
+
+    /**
+     * Plain data that can be cached and restored with fromArray().
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'followers_count' => $this->followers_count,
+            'follows_count' => $this->follows_count,
+            'media_count' => $this->media_count,
+            'biography' => $this->biography,
+            'name' => $this->name,
+            'profile_picture_url' => $this->profile_picture_url,
+            'username' => $this->username,
+            'website' => $this->website,
+        ];
     }
 
     /**
