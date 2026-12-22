@@ -8,8 +8,8 @@ Statamic addon (a Laravel package) that fetches Instagram posts and profile data
 - Prefer early returns to `else` branches. A `foreach` that only builds or filters an array is a collection call (`map()`, `filter()`, `first()`, `mapWithKeys()`); a loop that acts on each item is fine.
 - Put each call of a method chain on its own line once the statement is longer than 100 characters. Pint never splits a chain, so this is for you to do.
 - Narrow untyped data where it comes in: Meta's JSON and config values are `mixed`. Read them through `ApiData` and throw on a shape that is wrong, instead of casting or dropping it.
-- Values from `env()` are strings. Read config such as `limit`, `cache.duration` or `include_child_posts` loosely (a `"5"` or `"false"` must work).
-- Cached values must survive Laravel 13's `cache.serializable_classes = false` (issue #8). Cached models are registered in `ServiceProvider`; do not cache a new object type without registering it.
+- Values from `env()` are strings. Read numeric config such as `limit`, `max_items` or `cache.ttl` loosely through `ApiData` (a `"5"` must work) and throw when it is not a number.
+- Cache only plain arrays, through `Cache\Store`, so nothing depends on Laravel 13's `cache.serializable_classes = false` (issue #8). Models are built from the cached arrays and are never cached themselves.
 
 ## Domain Notes
 
@@ -37,7 +37,7 @@ Statamic addon (a Laravel package) that fetches Instagram posts and profile data
 
 ## Layout
 
-- `ApiData` (`src/ApiData.php`) is the entry point for typed reads from Meta's JSON and config arrays.
+- `ApiData` (`src/ApiData.php`) is the entry point for typed reads from Meta's JSON and config arrays. `Graph\Client` is the only class that calls Meta; `Cache\Store` is the only class that caches; `Instagram` is the stateless PHP API.
 - `.phpstan/stubs/statamic.stub` holds the types PHPStan needs that Statamic leaves out.
 - `.agents/skills/` holds local skills for agents. They are development material and are not shipped.
 
