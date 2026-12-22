@@ -2,14 +2,14 @@
 
 use MarcoRieser\StatamicInstagram\Models\Account;
 
-it('builds an account from config with defaults', function () {
+it('builds an account from config, defaulting to unified login', function () {
     $account = Account::fromConfig(['handle' => 'a', 'access_token' => 't']);
 
     expect($account->handle)->toBe('a')
         ->and($account->accessToken)->toBe('t')
-        ->and($account->loginMethod)->toBe('instagram')
+        ->and($account->loginMethod)->toBe('unified')
         ->and($account->userId)->toBeNull()
-        ->and($account->usesUnifiedLogin())->toBeFalse();
+        ->and($account->usesUnifiedLogin())->toBeTrue();
 });
 
 it('casts the user id to a string and detects unified login', function () {

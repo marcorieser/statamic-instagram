@@ -6,8 +6,14 @@
 
 - Fetch Instagram posts via Meta's [Instagram Business API](https://developers.facebook.com/docs/instagram-platform)
 - Fetch Instagram profile data via Meta's [Instagram Business API](https://developers.facebook.com/docs/instagram-platform)
-- Supports Instagram login and Unified login
+- Supports Unified login (default) and Instagram login
 - Auto refreshing of Instagram login Access Tokens
+
+## Requirements
+
+- PHP 8.5+
+- Laravel 13+
+- Statamic 6.11+
 
 ## How to Install
 
@@ -27,8 +33,7 @@ composer require marcorieser/statamic-instagram
 
 ### Creating a Meta App / an Access Token
 
-Since late October 2026, new Meta apps no longer offer `API setup with Instagram login`.
-If your app only offers `API setup with Unified login`, follow the Unified login steps. Otherwise use the Instagram login steps.
+Meta recommends [Unified login](https://developers.facebook.com/documentation/instagram-platform/overview) for new integrations, and it is the default of this addon. Use the Instagram login steps only if you already have an Instagram login token or your app offers `API setup with Instagram login`. In that case set `INSTAGRAM_LOGIN_METHOD=instagram`.
 
 #### Unified login
 
@@ -39,18 +44,17 @@ You need an Instagram Business or Creator account and a Meta business portfolio 
 3. Create a configuration with the access token type `System user access token`, expiration `Never`, your Instagram account as asset and the permission `instagram_basic`.
 4. Generate the token and add it to your `.env` file:
     ```
-    INSTAGRAM_LOGIN_METHOD=unified
     INSTAGRAM_ACCESS_TOKEN=your-token
     ```
 5. Only if the token has more than one Instagram account assigned: set `INSTAGRAM_USER_ID`. You find the IDs at `https://graph.facebook.com/v26.0/me/assigned_instagram_accounts?access_token=your-token`.
 
 If the API answers with a permission error, add `pages_show_list`, `pages_read_engagement` and `business_management` to the configuration.
-Unified tokens never expire, so the addon does not refresh them.
+With the expiration `Never`, the token does not expire and the addon does not refresh it. A token with a fixed expiration is not refreshed by the addon either, so you have to replace it yourself.
 Meta changes its setup screens regularly. If a label differs, follow Meta's [documentation](https://developers.facebook.com/documentation/instagram-platform).
 
 #### Instagram login
 
-You need an Instagram Business or Creator account. Only available for apps that still offer `API setup with Instagram login`.
+You need an Instagram Business or Creator account. Meant for existing Instagram login integrations and for apps that offer `API setup with Instagram login`.
 
 1. Create an app at https://developers.facebook.com (use case `Other`, app type `Business`) and add `Instagram` as a product.
 2. Open `API setup with Instagram login`. If your Instagram account is not selectable, add it as an `Instagram Tester` under `App roles` > `Roles` and accept the invitation in the Instagram app.
@@ -170,12 +174,9 @@ You can manipulate external Instagram image URLs with Glide as usual:
 {{ /instagram:feed }}
 ```
 
-_Since Statamic `v5.43.0`, Glide supports external URLs with query params. Therefore, `v2` of this addon removes the ability to proxy images and drops the `ig_proxy` modifier._ 
-
-
 ### Refreshing Tokens
 
-This only applies to Instagram login. Unified login tokens never expire and are never refreshed.
+This only applies to Instagram login. The addon never refreshes Unified login tokens, see [Unified login](#unified-login).
 
 A long-lived access token is valid for two months.
 This would mean that it has to be refreshed manually before it expires. 

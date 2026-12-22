@@ -10,7 +10,7 @@ class Account
     public function __construct(
         public string $handle,
         public string $accessToken,
-        public string $loginMethod = 'instagram',
+        public string $loginMethod = 'unified',
         public ?string $userId = null,
     ) {}
 
@@ -29,7 +29,7 @@ class Account
             throw new InvalidArgumentException("The account doesn't have a valid access_token");
         }
 
-        $loginMethod = Arr::get($data, 'login_method', 'instagram');
+        $loginMethod = Arr::get($data, 'login_method', 'unified');
 
         if (! in_array($loginMethod, ['instagram', 'unified'], true)) {
             throw new InvalidArgumentException("The account has an invalid login_method \"$loginMethod\". Use \"instagram\" or \"unified\".");

@@ -106,7 +106,7 @@ it('throws without accounts', function () {
 })->throws(ItemNotFoundException::class, 'No instagram accounts specified in config.');
 
 it('looks up and caches the user id via /me for instagram login', function () {
-    config(['statamic-instagram.accounts' => [['handle' => 'default', 'access_token' => 't']]]);
+    config(['statamic-instagram.accounts' => [['handle' => 'default', 'login_method' => 'instagram', 'access_token' => 't']]]);
     Http::fake(['graph.instagram.com/v22.0/me*' => Http::response(['user_id' => '777'])]);
 
     expect(api()->getUserId())->toBe('777');

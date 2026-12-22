@@ -188,7 +188,7 @@ class InstagramAPI
 
     public function refreshAccessToken(): bool
     {
-        // Unified login issues system-user tokens that never expire.
+        // Unified login uses system-user tokens, which are not refreshed here. They do not expire when created with the expiration "Never".
         if ($this->getAccount()->usesUnifiedLogin()) {
             return true;
         }
