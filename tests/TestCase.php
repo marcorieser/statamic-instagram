@@ -19,7 +19,7 @@ abstract class TestCase extends AddonTestCase
         // Laravel 13 default: cached objects are only restored for allow-listed classes (#8).
         $app['config']->set('cache.serializable_classes', false);
         $app['config']->set('statamic-instagram.accounts', [
-            ['handle' => 'default', 'access_token' => 'token', 'user_id' => '123'],
+            ['handle' => 'default', 'login_method' => 'instagram', 'access_token' => 'token', 'user_id' => '123'],
             ['handle' => 'unified', 'login_method' => 'unified', 'access_token' => 'system-token', 'user_id' => '456'],
         ]);
     }
