@@ -68,6 +68,26 @@ You need an Instagram Business or Creator account. Meant for existing Instagram 
 The token is valid for 60 days. The addon refreshes it automatically, see [Refreshing Tokens](#refreshing-tokens).
 For more details see Meta's [documentation](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/create-a-meta-app-with-instagram).
 
+### Configuration
+
+Publish the config with `php artisan vendor:publish --tag=statamic-instagram-config` to change a value. Values read from `.env` are strings, which is fine.
+
+| Key | Default | Description |
+|---|---|---|
+| `limit` | `12` | Default number of posts for `{{ instagram:feed }}`. |
+| `include_child_posts` | `false` | Also fetch the child media of albums, see [Child Media (Album)](#child-media-album). |
+| `cache.key_prefix` | `instagram` | Prefix of every cache key. |
+| `cache.duration` | `86400` | Seconds the API responses are cached. |
+
+Each entry of `accounts` has these keys:
+
+| Key | Description |
+|---|---|
+| `handle` | Name you use for the `handle` parameter. The first account is the default. |
+| `login_method` | `unified` (default, `INSTAGRAM_LOGIN_METHOD`) or `instagram`. |
+| `access_token` | The token (`INSTAGRAM_ACCESS_TOKEN`). |
+| `user_id` | Optional (`INSTAGRAM_USER_ID`). Skips the user id lookup and picks one account if a Unified token has several. |
+
 ### Display the feed
 
 There is a `{{ instagram:feed }}` tag, that fetches the media from the API and returns them as an array.

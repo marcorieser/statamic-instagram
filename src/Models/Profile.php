@@ -59,7 +59,7 @@ class Profile implements Augmentable
             'username' => $this->username,
             'website' => $this->website,
         ])
-            ->filter(fn ($value): bool => $value !== null)
+            ->filter(fn (mixed $value): bool => $value !== null)
             ->sortKeys()
             ->all();
     }

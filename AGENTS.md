@@ -19,7 +19,7 @@ Statamic addon (a Laravel package) that fetches Instagram posts and profile data
 
 ## Quality Bar
 
-- PHPStan (Larastan) runs at `level: max` over `src`. Fix the underlying type instead of `@phpstan-ignore`, baselines, `assert()` or casts. A type Statamic leaves out goes in the PHPStan stub `.phpstan/stubs/statamic.stub`, only when the code uses the value.
+- PHPStan (Larastan) runs at `level: max` over `src`. Fix the underlying type instead of using `assert()` or casts. Use no baseline and no `ignoreErrors`. Suppress an error inline only when it cannot be fixed, as `@phpstan-ignore <identifier> -- <reason>`, on the line it concerns. A type Statamic leaves out goes in the PHPStan stub `.phpstan/stubs/statamic.stub`, only when the code uses the value.
 - `declare(strict_types=1)` in every PHP file. Pint (`pint.json`) and Rector (`rector.php`) are gates; run `composer lint` and `composer refactor` instead of formatting by hand.
 - Aim for 100% type coverage, code coverage and mutation score: write every new test as if that bar applied. The `package-testing` skill has the rules.
 

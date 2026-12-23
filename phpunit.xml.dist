@@ -11,6 +11,10 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="Package">
+            <file>tests/ArchTest.php</file>
+            <file>tests/PackageConventionsTest.php</file>
+        </testsuite>
     </testsuites>
     <source>
         <include>

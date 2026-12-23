@@ -13,6 +13,7 @@ abstract class TestCase extends AddonTestCase
     #[Override]
     protected string $addonServiceProvider = ServiceProvider::class;
 
+    #[Override]
     protected function resolveApplicationConfiguration($app): void
     {
         parent::resolveApplicationConfiguration($app);

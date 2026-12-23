@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use MarcoRieser\StatamicInstagram\Models\Account;
 
+covers(Account::class);
+
 it('builds an account from config, defaulting to unified login', function (): void {
     $account = Account::fromConfig(['handle' => 'a', 'access_token' => 't']);
 
