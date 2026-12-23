@@ -26,7 +26,8 @@
     "config": {
         "allow-plugins": {
             "pixelfear/composer-dist-plugin": true,
-            "pestphp/pest-plugin": true
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
         }
     },
     "extra": {
@@ -46,20 +47,35 @@
         "spatie/laravel-ray": "^1.43",
         "laravel/pint": "^1.27",
         "pestphp/pest": "^5.0",
-        "orchestra/testbench": "^11.0"
+        "orchestra/testbench": "^11.0",
+        "larastan/larastan": "^3.0",
+        "rector/rector": "^2.6",
+        "pestphp/pest-plugin-rector": "^5.0",
+        "phpstan/extension-installer": "^1.4.3"
     },
     "scripts": {
+        "analyse": [
+            "vendor/bin/phpstan analyse"
+        ],
         "lint": [
             "vendor/bin/pint --parallel"
         ],
         "lint:check": [
             "vendor/bin/pint --parallel --test"
         ],
+        "refactor": [
+            "vendor/bin/rector process"
+        ],
+        "refactor:check": [
+            "vendor/bin/rector process --dry-run"
+        ],
         "test:unit": [
             "vendor/bin/pest --parallel"
         ],
         "test": [
+            "@analyse",
             "@lint:check",
+            "@refactor:check",
             "@test:unit"
         ]
     }

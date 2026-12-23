@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MarcoRieser\StatamicInstagram\Tags;
 
+use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use MarcoRieser\StatamicInstagram\InstagramAPI;
 use MarcoRieser\StatamicInstagram\Models\Media;
 use MarcoRieser\StatamicInstagram\Models\Profile;
@@ -17,18 +21,14 @@ class Instagram extends Tags
     public function profile(): ?Profile
     {
         try {
-            $api = app(InstagramAPI::class);
-
-            if ($handle = $this->params->get('handle')) {
-                $api->setHandle($handle);
-            }
+            $api = $this->api();
 
             $this->refreshAccessToken($api);
 
             return $api->profile();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if ($this->shouldLog()) {
-                Log::error($e);
+                Log::error($e->getMessage(), ['exception' => $e]);
 
                 return null;
             }
@@ -39,28 +39,26 @@ class Instagram extends Tags
 
     /**
      * The {{ instagram:feed limit="12" handle="rickastley" }} tag.
+     *
+     * @return Collection<int, Media>
      */
     public function feed(): Collection
     {
         try {
-            $api = app(InstagramAPI::class);
+            $api = $this->api();
 
             if ($limit = $this->params->int('limit')) {
                 $api->setLimit($limit);
             }
 
-            if ($handle = $this->params->get('handle')) {
-                $api->setHandle($handle);
-            }
-
             $this->refreshAccessToken($api);
 
             return $api->feed();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if ($this->shouldLog()) {
-                Log::error($e);
+                Log::error($e->getMessage(), ['exception' => $e]);
 
-                return collect();
+                return new Collection;
             }
 
             throw $e;
@@ -73,22 +71,18 @@ class Instagram extends Tags
     public function media(): ?Media
     {
         try {
-            $api = app(InstagramAPI::class);
-
-            if ($handle = $this->params->get('handle')) {
-                $api->setHandle($handle);
-            }
+            $api = $this->api();
 
             if (! ($id = $this->params->int('id'))) {
-                throw new \InvalidArgumentException('The "id" parameter is required.');
+                throw new InvalidArgumentException('The "id" parameter is required.');
             }
 
             $this->refreshAccessToken($api);
 
             return $api->media($id);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if ($this->shouldLog()) {
-                Log::error($e);
+                Log::error($e->getMessage(), ['exception' => $e]);
 
                 return null;
             }
@@ -97,11 +91,23 @@ class Instagram extends Tags
         }
     }
 
+    protected function api(): InstagramAPI
+    {
+        $api = resolve(InstagramAPI::class);
+        $handle = $this->params->get('handle');
+
+        if (is_string($handle) && $handle !== '') {
+            $api->setHandle($handle);
+        }
+
+        return $api;
+    }
+
     protected function refreshAccessToken(InstagramAPI $api): void
     {
         try {
             $api->refreshAccessToken();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if (! $this->shouldLog()) {
                 throw $e;
             }

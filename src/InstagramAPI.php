@@ -1,7 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MarcoRieser\StatamicInstagram;
 
+use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -11,6 +15,7 @@ use Illuminate\Support\ItemNotFoundException;
 use MarcoRieser\StatamicInstagram\Models\Account;
 use MarcoRieser\StatamicInstagram\Models\Media;
 use MarcoRieser\StatamicInstagram\Models\Profile;
+use RuntimeException;
 
 class InstagramAPI
 {
@@ -22,19 +27,22 @@ class InstagramAPI
 
     protected ?Account $account = null;
 
-    public static function cacheKey(...$parts): string
+    public static function cacheKey(int|string ...$parts): string
     {
-        return collect([
-            config('statamic-instagram.cache.key_prefix'),
-        ])->merge($parts)->implode('_');
+        return implode('_', [ApiData::string(static::settings(), 'cache.key_prefix'), ...$parts]);
+    }
+
+    public static function cacheExpiry(): CarbonInterface
+    {
+        return now()->addSeconds(ApiData::int(static::settings(), 'cache.duration') ?? 0);
     }
 
     public function profile(): Profile
     {
         return Cache::remember(
-            $this->cacheKey($this->getAccount()->handle, 'profile'),
-            now()->addSeconds(config('statamic-instagram.cache.duration')),
-            function () {
+            static::cacheKey($this->getAccount()->handle, 'profile'),
+            static::cacheExpiry(),
+            function (): Profile {
                 $response = Http::get("{$this->businessApiBaseUrl()}/{$this->getUserId()}", [
                     'fields' => collect([
                         'biography',
@@ -51,20 +59,23 @@ class InstagramAPI
                 ]);
 
                 if (! $response->successful()) {
-                    throw new \RuntimeException($this->formatException('Could not fetch profile from API.', $response));
+                    throw new RuntimeException($this->formatException('Could not fetch profile from API.', $response));
                 }
 
-                return Profile::fromApiData($response->json());
-            }
+                return Profile::fromApiData($response->collect()->all());
+            },
         );
     }
 
+    /**
+     * @return Collection<int, Media>
+     */
     public function feed(): Collection
     {
         return Cache::remember(
-            $this->cacheKey($this->getAccount()->handle, 'feed', $this->getLimit(), (int) config('statamic-instagram.include_child_posts')),
-            now()->addSeconds(config('statamic-instagram.cache.duration')),
-            function () {
+            static::cacheKey($this->getAccount()->handle, 'feed', $this->getLimit(), (int) static::includesChildPosts()),
+            static::cacheExpiry(),
+            function (): Collection {
                 $response = Http::get("{$this->businessApiBaseUrl()}/{$this->getUserId()}/media", [
                     'limit' => $this->getLimit(),
                     'fields' => collect([
@@ -86,28 +97,24 @@ class InstagramAPI
                 ]);
 
                 if (! $response->successful()) {
-                    throw new \RuntimeException($this->formatException('Could not fetch media list from API.', $response));
+                    throw new RuntimeException($this->formatException('Could not fetch media list from API.', $response));
                 }
 
-                return $response->collect('data')
+                return collect(ApiData::records($response->json('data')))
                     ->map($this->completeChildMedia())
-                    ->map(fn (array $media) => Media::fromApiData($media));
-            }
+                    ->map(Media::fromApiData(...));
+            },
         );
     }
 
     public function getAccount(): Account
     {
-        if (! $this->account) {
-            $accounts = collect(config('statamic-instagram.accounts'));
-
-            if (! $accounts->count()) {
-                throw new ItemNotFoundException('No instagram accounts specified in config.');
-            }
-
+        if (! $this->account instanceof Account) {
             $handle = $this->getHandle();
 
-            if (! ($account = $accounts->firstWhere('handle', $handle))) {
+            $account = Arr::first($this->accounts(), fn (array $account): bool => ApiData::string($account, 'handle') === $handle);
+
+            if ($account === null) {
                 throw new ItemNotFoundException("No Instagram account with the handle \"$handle\" specified in config.");
             }
 
@@ -119,12 +126,14 @@ class InstagramAPI
 
     public function getLimit(): int
     {
-        if (! $this->limit) {
-            if (! ($limit = config('statamic-instagram.limit'))) {
+        if ($this->limit === null) {
+            $limit = ApiData::int(static::settings(), 'limit') ?? 0;
+
+            if ($limit === 0) {
                 throw new ItemNotFoundException('Default Instagram limit not specified in config.');
             }
 
-            $this->limit = (int) $limit;
+            $this->limit = $limit;
         }
 
         return $this->limit;
@@ -144,25 +153,18 @@ class InstagramAPI
         }
 
         return Cache::remember(
-            $this->cacheKey($this->getAccount()->handle, 'user_id'),
-            now()->addSeconds(config('statamic-instagram.cache.duration')),
-            fn () => $this->getAccount()->usesUnifiedLogin()
+            static::cacheKey($this->getAccount()->handle, 'user_id'),
+            static::cacheExpiry(),
+            fn (): string => $this->getAccount()->usesUnifiedLogin()
                 ? $this->fetchUnifiedUserId()
-                : $this->fetchInstagramUserId()
+                : $this->fetchInstagramUserId(),
         );
     }
 
     public function getHandle(): string
     {
-        if (! $this->handle) {
-            $accounts = collect(config('statamic-instagram.accounts'));
-
-            if (! $accounts->count()) {
-                throw new ItemNotFoundException('No instagram accounts specified in config.');
-            }
-
-            $this->handle = Arr::get($accounts->first(), 'handle');
-        }
+        $this->handle ??= ApiData::string($this->accounts()[0], 'handle')
+            ?? throw new ItemNotFoundException('The first Instagram account in config has no handle.');
 
         return $this->handle;
     }
@@ -176,13 +178,15 @@ class InstagramAPI
 
     public function media(int $id): ?Media
     {
-        if ($media = Cache::get($this->cacheKey('media', $id))) {
-            return $media;
+        $cached = Cache::get(static::cacheKey('media', $id));
+
+        if ($cached instanceof Media) {
+            return $cached;
         }
 
         return collect([$this->fetchMedia($id)])
             ->map($this->completeChildMedia())
-            ->map(fn (array $media) => Media::fromApiData($media))
+            ->map(Media::fromApiData(...))
             ->first();
     }
 
@@ -193,7 +197,7 @@ class InstagramAPI
             return true;
         }
 
-        $failedKey = $this->cacheKey($this->getAccount()->handle, 'token_refresh_failed');
+        $failedKey = static::cacheKey($this->getAccount()->handle, 'token_refresh_failed');
 
         if (Cache::has($failedKey)) {
             return false;
@@ -202,33 +206,62 @@ class InstagramAPI
         $durationMinOneDayMaxTwoMonths = min(
             now()->addMonths(2)->subDay(),
             max(
-                now()->addSeconds(config('statamic-instagram.cache.duration')),
-                now()->addDay()
+                static::cacheExpiry(),
+                now()->addDay(),
             ),
         );
 
         try {
             return Cache::remember(
-                $this->cacheKey($this->getAccount()->handle, 'token_refreshed'),
+                static::cacheKey($this->getAccount()->handle, 'token_refreshed'),
                 $durationMinOneDayMaxTwoMonths,
-                function () {
+                function (): true {
                     $response = Http::get("$this->apiBaseUrl/refresh_access_token", [
                         'grant_type' => 'ig_refresh_token',
                         'access_token' => $this->getAccount()->accessToken,
                     ]);
 
                     if (! $response->successful()) {
-                        throw new \RuntimeException($this->formatException("Could not refresh access token for {$this->getAccount()->handle} account.", $response));
+                        throw new RuntimeException($this->formatException("Could not refresh access token for {$this->getAccount()->handle} account.", $response));
                     }
 
                     return true;
-                }
+                },
             );
-        } catch (\RuntimeException $e) {
+        } catch (RuntimeException $e) {
             Cache::put($failedKey, true, now()->addMinutes(15));
 
             throw $e;
         }
+    }
+
+    /**
+     * The addon config. Read loosely, as values coming from env() are strings.
+     *
+     * @return array<array-key, mixed>
+     */
+    protected static function settings(): array
+    {
+        return config()->array('statamic-instagram');
+    }
+
+    protected static function includesChildPosts(): bool
+    {
+        return ApiData::bool(static::settings(), 'include_child_posts') ?? false;
+    }
+
+    /**
+     * @return non-empty-list<array<array-key, mixed>>
+     */
+    protected function accounts(): array
+    {
+        $accounts = ApiData::records(static::settings()['accounts'] ?? null);
+
+        if ($accounts === []) {
+            throw new ItemNotFoundException('No instagram accounts specified in config.');
+        }
+
+        return $accounts;
     }
 
     protected function businessApiBaseUrl(): string
@@ -245,8 +278,10 @@ class InstagramAPI
             'access_token' => $this->getAccount()->accessToken,
         ]);
 
-        if (! $response->successful() || ! ($userId = $response->collect()->get('user_id'))) {
-            throw new \RuntimeException($this->formatException('Could not fetch user_id from API.', $response));
+        $userId = $response->successful() ? ApiData::string($response->collect()->all(), 'user_id') : null;
+
+        if ($userId === null || $userId === '') {
+            throw new RuntimeException($this->formatException('Could not fetch user_id from API.', $response));
         }
 
         return $userId;
@@ -259,30 +294,34 @@ class InstagramAPI
         ]);
 
         if (! $response->successful()) {
-            throw new \RuntimeException($this->formatException('Could not fetch assigned Instagram accounts from API.', $response));
+            throw new RuntimeException($this->formatException('Could not fetch assigned Instagram accounts from API.', $response));
         }
 
-        $ids = $response->collect('data')->pluck('id');
+        $ids = collect(ApiData::records($response->json('data')))
+            ->map(fn (array $account): ?string => ApiData::string($account, 'id'));
 
         if ($ids->count() !== 1) {
-            throw new \RuntimeException("Expected one Instagram account for this token, found {$ids->count()}. Set \"user_id\" in the account config to choose one.");
+            throw new RuntimeException("Expected one Instagram account for this token, found {$ids->count()}. Set \"user_id\" in the account config to choose one.");
         }
 
-        return (string) $ids->first();
+        return $ids->first() ?? throw new RuntimeException('The assigned Instagram account has no id.');
     }
 
-    protected function completeChildMedia(): \Closure
+    /**
+     * @return Closure(array<array-key, mixed>): array<array-key, mixed>
+     */
+    protected function completeChildMedia(): Closure
     {
-        return function (array $media) {
-            if (! config('statamic-instagram.include_child_posts')) {
+        return function (array $media): array {
+            if (! static::includesChildPosts()) {
                 $media['children'] = null;
 
                 return $media;
             }
 
             if (Arr::has($media, 'children')) {
-                $media['children'] = collect($media['children']['data'])
-                    ->map(fn (array $child) => $this->fetchChildMedia(Arr::get($child, 'id')))
+                $media['children'] = collect(ApiData::records(Arr::get($media, 'children.data')))
+                    ->map(fn (array $child): ?array => ($id = ApiData::int($child, 'id')) === null ? null : $this->fetchChildMedia($id))
                     ->filter()
                     ->map($this->completeChildMedia())
                     ->all();
@@ -292,6 +331,9 @@ class InstagramAPI
         };
     }
 
+    /**
+     * @return array<array-key, mixed>
+     */
     protected function fetchChildMedia(int $id): array
     {
         $response = Http::get("{$this->businessApiBaseUrl()}/$id", [
@@ -311,12 +353,15 @@ class InstagramAPI
         ]);
 
         if (! $response->successful()) {
-            throw new \RuntimeException($this->formatException("Could not retrieve media with id $id.", $response));
+            throw new RuntimeException($this->formatException("Could not retrieve media with id $id.", $response));
         }
 
         return $response->collect()->all();
     }
 
+    /**
+     * @return array<array-key, mixed>
+     */
     protected function fetchMedia(int $id): array
     {
         $response = Http::get("{$this->businessApiBaseUrl()}/$id", [
@@ -339,7 +384,7 @@ class InstagramAPI
         ]);
 
         if (! $response->successful()) {
-            throw new \RuntimeException($this->formatException("Could not retrieve media with id $id.", $response));
+            throw new RuntimeException($this->formatException("Could not retrieve media with id $id.", $response));
         }
 
         return $response->collect()->all();
@@ -347,7 +392,9 @@ class InstagramAPI
 
     protected function formatException(string $message, Response $response): string
     {
-        if (! ($error = $response->json('error'))) {
+        $error = $response->json('error');
+
+        if (! $error) {
             return $message;
         }
 

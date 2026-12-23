@@ -1,0 +1,18 @@
+<?php
+
+/*
+ * Types that Statamic does not declare, for PHPStan only (phpstan.neon.dist, stubFiles). Add what a feature
+ * needs here instead of checking the value at runtime.
+ */
+
+namespace Statamic\Tags;
+
+class ArrayAccessor
+{
+    /**
+     * @param  string  $key
+     * @param  int  $default
+     * @return int
+     */
+    public function int($key, $default = 0) {}
+}

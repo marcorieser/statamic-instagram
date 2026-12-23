@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MarcoRieser\StatamicInstagram\Models;
 
-use Illuminate\Support\Arr;
+use InvalidArgumentException;
+use MarcoRieser\StatamicInstagram\ApiData;
 use Statamic\Contracts\Data\Augmentable;
 use Statamic\Data\HasAugmentedData;
 
@@ -22,33 +25,27 @@ class Profile implements Augmentable
         public ?string $website,
     ) {}
 
+    /**
+     * @param  array<array-key, mixed>  $profile
+     */
     public static function fromApiData(array $profile): self
     {
-        $id = Arr::get($profile, 'id');
-        $followers_count = Arr::get($profile, 'followers_count');
-        $follows_count = Arr::get($profile, 'follows_count');
-        $media_count = Arr::get($profile, 'media_count');
-        $biography = Arr::get($profile, 'biography');
-        $name = Arr::get($profile, 'name');
-        $profile_picture_url = Arr::get($profile, 'profile_picture_url');
-        $username = Arr::get($profile, 'username');
-        $website = Arr::get($profile, 'website');
-
-        if ($followers_count !== null) {
-            $followers_count = (int) $followers_count;
-        }
-
-        if ($follows_count !== null) {
-            $follows_count = (int) $follows_count;
-        }
-
-        if ($media_count !== null) {
-            $media_count = (int) $media_count;
-        }
-
-        return new self($id, $followers_count, $follows_count, $media_count, $biography, $name, $profile_picture_url, $username, $website);
+        return new self(
+            ApiData::int($profile, 'id') ?? throw new InvalidArgumentException('The profile data has no valid id.'),
+            ApiData::int($profile, 'followers_count'),
+            ApiData::int($profile, 'follows_count'),
+            ApiData::int($profile, 'media_count'),
+            ApiData::string($profile, 'biography'),
+            ApiData::string($profile, 'name'),
+            ApiData::string($profile, 'profile_picture_url'),
+            ApiData::string($profile, 'username'),
+            ApiData::string($profile, 'website'),
+        );
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function values(): array
     {
         return collect([
@@ -62,7 +59,7 @@ class Profile implements Augmentable
             'username' => $this->username,
             'website' => $this->website,
         ])
-            ->filter(fn ($value) => $value !== null)
+            ->filter(fn ($value): bool => $value !== null)
             ->sortKeys()
             ->all();
     }

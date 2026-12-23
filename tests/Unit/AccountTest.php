@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 use MarcoRieser\StatamicInstagram\Models\Account;
 
-it('builds an account from config, defaulting to unified login', function () {
+it('builds an account from config, defaulting to unified login', function (): void {
     $account = Account::fromConfig(['handle' => 'a', 'access_token' => 't']);
 
     expect($account->handle)->toBe('a')
@@ -12,14 +14,14 @@ it('builds an account from config, defaulting to unified login', function () {
         ->and($account->usesUnifiedLogin())->toBeTrue();
 });
 
-it('casts the user id to a string and detects unified login', function () {
+it('casts the user id to a string and detects unified login', function (): void {
     $account = Account::fromConfig(['handle' => 'a', 'access_token' => 't', 'login_method' => 'unified', 'user_id' => 42]);
 
     expect($account->userId)->toBe('42')
         ->and($account->usesUnifiedLogin())->toBeTrue();
 });
 
-it('rejects invalid accounts', function (array $data, string $message) {
+it('rejects invalid accounts', function (array $data, string $message): void {
     Account::fromConfig($data);
 })->with([
     'no handle' => [['access_token' => 't'], "The account doesn't have a valid handle"],
