@@ -44,26 +44,6 @@ final readonly class Profile implements Augmentable
     }
 
     /**
-     * Plain data that can be cached and restored with fromArray().
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(): array
-    {
-        return [
-            'id' => $this->id,
-            'followers_count' => $this->followers_count,
-            'follows_count' => $this->follows_count,
-            'media_count' => $this->media_count,
-            'biography' => $this->biography,
-            'name' => $this->name,
-            'profile_picture_url' => $this->profile_picture_url,
-            'username' => $this->username,
-            'website' => $this->website,
-        ];
-    }
-
-    /**
      * @return array<string, mixed>
      */
     public function values(): array

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use MarcoRieser\StatamicInstagram\Cache\Store;
 use MarcoRieser\StatamicInstagram\Events\FetchFailed;
 
@@ -95,3 +96,24 @@ it('throws on a missing prefix', function (): void {
 
     resolve(Store::class)->remember(fn (): array => [], 'a');
 })->throws(UnexpectedValueException::class, 'statamic-instagram.cache.prefix');
+
+it('keeps the copy for at least the ttl, even with a shorter stale ttl', function (): void {
+    config(['statamic-instagram.cache.stale_ttl' => 60]);
+    $store = resolve(Store::class);
+    $store->remember(fn (): array => ['x' => 1], 'a');
+
+    $this->travel(2)->hours();
+
+    expect($store->remember(fn (): array => ['x' => 2], 'a'))->toBe(['x' => 1]);
+});
+
+it('reports the failure it recovers from', function (): void {
+    Exceptions::fake();
+    $store = resolve(Store::class);
+    $store->remember(fn (): array => ['x' => 1], 'a');
+
+    $this->travel(2)->days();
+    $store->remember(fn (): array => throw new RuntimeException('down'), 'a');
+
+    Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'down');
+});

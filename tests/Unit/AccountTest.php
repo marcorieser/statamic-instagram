@@ -7,21 +7,17 @@ use MarcoRieser\StatamicInstagram\LoginMethod;
 
 covers(Account::class);
 
-it('builds an account from config, defaulting to unified login', function (): void {
-    $account = Account::fromConfig('a', ['access_token' => 't']);
+it('builds an account from config', function (array $data, LoginMethod $login, ?string $userId): void {
+    $account = Account::fromConfig('a', ['access_token' => 't'] + $data);
 
     expect($account->handle)->toBe('a')
         ->and($account->accessToken)->toBe('t')
-        ->and($account->loginMethod)->toBe(LoginMethod::Unified)
-        ->and($account->userId)->toBeNull();
-});
-
-it('reads the login method and casts the user id to a string', function (): void {
-    $account = Account::fromConfig('a', ['access_token' => 't', 'login' => 'instagram', 'user_id' => 42]);
-
-    expect($account->loginMethod)->toBe(LoginMethod::Instagram)
-        ->and($account->userId)->toBe('42');
-});
+        ->and($account->loginMethod)->toBe($login)
+        ->and($account->userId)->toBe($userId);
+})->with([
+    'defaults to unified login' => [[], LoginMethod::Unified, null],
+    'instagram login with a numeric user id' => [['login' => 'instagram', 'user_id' => 42], LoginMethod::Instagram, '42'],
+]);
 
 it('rejects invalid accounts', function (array $data, string $message): void {
     Account::fromConfig('a', $data);

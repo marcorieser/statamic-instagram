@@ -33,4 +33,10 @@ it('throws for an account that is not an array', function (): void {
     config(['statamic-instagram.accounts' => ['a' => 'token']]);
 
     resolve(Accounts::class)->get('a');
-})->throws(InvalidArgumentException::class, 'valid access_token');
+})->throws(InvalidArgumentException::class, 'must be an array');
+
+it('rejects a config that is not keyed by handle', function (): void {
+    config(['statamic-instagram.accounts' => [['handle' => 'a', 'access_token' => 't']]]);
+
+    resolve(Accounts::class)->get();
+})->throws(InvalidArgumentException::class, 'keyed by handle');

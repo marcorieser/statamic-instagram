@@ -149,6 +149,15 @@ describe('refreshToken', function (): void {
         Http::assertSentCount(2);
     });
 
+    it('keeps its flags under the configured cache prefix', function (): void {
+        config(['statamic-instagram.cache.prefix' => 'custom']);
+        Http::fake(['graph.instagram.com/refresh_access_token*' => Http::response(['expires_in' => 60])]);
+
+        instagram()->refreshToken();
+
+        expect(Cache::has('custom:default:token_refreshed'))->toBeTrue();
+    });
+
     it('does not try again for 15 minutes after a failure', function (): void {
         Http::fake(['*' => Http::response([], 400)]);
 

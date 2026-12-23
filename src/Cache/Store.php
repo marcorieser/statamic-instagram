@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Cache;
 use MarcoRieser\StatamicInstagram\ApiData;
 use MarcoRieser\StatamicInstagram\Events\FetchFailed;
 use Throwable;
-use UnexpectedValueException;
 
 /**
  * Caches plain arrays and serves the last good copy when a refetch fails.
@@ -18,14 +17,19 @@ final class Store
 {
     private const int BACKOFF_SECONDS = 300;
 
+    public function key(string ...$parts): string
+    {
+        return implode(':', [ApiData::configString('cache.prefix'), ...$parts]);
+    }
+
     /**
      * @param  Closure(): array<array-key, mixed>  $fetch
      * @return array<array-key, mixed>
      */
     public function remember(Closure $fetch, string ...$parts): array
     {
-        $key = implode(':', [$this->setting('cache.prefix'), ...$parts]);
-        $ttl = $this->seconds('cache.ttl');
+        $key = $this->key(...$parts);
+        $ttl = ApiData::configInt('cache.ttl');
         $entry = $this->read($key);
 
         if ($entry !== null && $entry['fetched_at'] > now()->getTimestamp() - $ttl) {
@@ -46,12 +50,13 @@ final class Store
             }
 
             Cache::put($backoff, true, self::BACKOFF_SECONDS);
+            report($e);
             event(new FetchFailed($key, $e));
 
             return $entry['data'];
         }
 
-        Cache::put($key, ['fetched_at' => now()->getTimestamp(), 'data' => $data], $this->seconds('cache.stale_ttl'));
+        Cache::put($key, ['fetched_at' => now()->getTimestamp(), 'data' => $data], max($ttl, ApiData::configInt('cache.stale_ttl')));
 
         return $data;
     }
@@ -71,15 +76,5 @@ final class Store
         $data = $entry['data'] ?? null;
 
         return $fetchedAt !== null && is_array($data) ? ['fetched_at' => $fetchedAt, 'data' => $data] : null;
-    }
-
-    private function seconds(string $key): int
-    {
-        return ApiData::int(config()->array('statamic-instagram'), $key) ?? throw new UnexpectedValueException("The config value \"statamic-instagram.$key\" must be a number of seconds.");
-    }
-
-    private function setting(string $key): string
-    {
-        return ApiData::string(config()->array('statamic-instagram'), $key) ?: throw new UnexpectedValueException("The config value \"statamic-instagram.$key\" is missing.");
     }
 }

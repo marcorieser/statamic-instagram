@@ -78,7 +78,7 @@ Publish the config with `php artisan vendor:publish --tag=statamic-instagram-con
 | `max_items` | `50` | Number of posts fetched and cached per account. The `limit` of a tag can not exceed it. |
 | `cache.prefix` | `instagram` | Prefix of every cache key. |
 | `cache.ttl` | `86400` | Seconds until the data is fetched again. |
-| `cache.stale_ttl` | `604800` | If fetching fails, the last good copy is served for up to this many seconds. |
+| `cache.stale_ttl` | `604800` | If fetching fails, the last good copy is served for up to this many seconds. The exception is reported and a `MarcoRieser\StatamicInstagram\Events\FetchFailed` event is dispatched. |
 
 `accounts` is keyed by handle, and the first account is the default. Each account has these keys:
 

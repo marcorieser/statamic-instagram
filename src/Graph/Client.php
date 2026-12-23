@@ -46,37 +46,11 @@ final readonly class Client
         'username',
     ];
 
-    private const array CHILD_FIELDS = [
-        'id',
-        'comments_count',
-        'like_count',
-        'media_product_type',
-        'media_type',
-        'media_url',
-        'permalink',
-        'thumbnail_url',
-        'timestamp',
-        'username',
-    ];
-
     public function __construct(private Account $account) {}
 
     public function userId(): string
     {
-        if ($this->account->loginMethod->refreshable()) {
-            $response = $this->get('me', ['fields' => 'user_id']);
-
-            return ApiData::string($this->decode($response, 'Could not fetch user_id from API.'), 'user_id')
-                ?: throw RequestFailed::fromResponse('Could not fetch user_id from API.', $response);
-        }
-
-        $accounts = ApiData::records($this->decode($this->get('me/assigned_instagram_accounts'), 'Could not fetch assigned Instagram accounts from API.')['data'] ?? null);
-
-        if (count($accounts) !== 1) {
-            throw new UnexpectedValueException('Expected one Instagram account for this token, found '.count($accounts).'. Set "user_id" in the account config to choose one.');
-        }
-
-        return ApiData::string($accounts[0], 'id') ?: throw new UnexpectedValueException('The assigned Instagram account has no id.');
+        return $this->account->loginMethod->refreshable() ? $this->instagramUserId() : $this->assignedUserId();
     }
 
     /**
@@ -103,11 +77,11 @@ final readonly class Client
     public function feed(string $userId, int $max): array
     {
         $posts = [];
-        $response = $this->get("$userId/media", ['fields' => $this->mediaFields(), 'limit' => $max]);
+        $response = $this->get("$userId/media", ['fields' => $this->mediaFields(), 'limit' => min($max, 100)]);
 
         while (true) {
             $page = $this->decode($response, 'Could not fetch media list from API.');
-            $posts = [...$posts, ...array_map($this->normalize(...), ApiData::records($page['data'] ?? null))];
+            array_push($posts, ...array_map($this->normalize(...), ApiData::records($page['data'] ?? null)));
             $next = ApiData::string($page, 'paging.next');
 
             if (count($posts) >= $max || $next === null) {
@@ -132,9 +106,32 @@ final readonly class Client
             ?? throw RequestFailed::fromResponse('The token refresh response has no expires_in.', $response);
     }
 
+    private function instagramUserId(): string
+    {
+        $response = $this->get('me', ['fields' => 'user_id']);
+        $message = 'Could not fetch user_id from API.';
+
+        return ApiData::string($this->decode($response, $message), 'user_id')
+            ?: throw RequestFailed::fromResponse($message, $response);
+    }
+
+    private function assignedUserId(): string
+    {
+        $response = $this->get('me/assigned_instagram_accounts');
+        $accounts = ApiData::records($this->decode($response, 'Could not fetch assigned Instagram accounts from API.')['data'] ?? null);
+
+        if (count($accounts) !== 1) {
+            throw new UnexpectedValueException('Expected one Instagram account for this token, found '.count($accounts).'. Set "user_id" in the account config to choose one.');
+        }
+
+        return ApiData::string($accounts[0], 'id') ?: throw new UnexpectedValueException('The assigned Instagram account has no id.');
+    }
+
     private function mediaFields(): string
     {
-        return implode(',', self::MEDIA_FIELDS).',children{'.implode(',', self::CHILD_FIELDS).'}';
+        $childFields = array_diff(self::MEDIA_FIELDS, ['caption', 'is_shared_to_feed']);
+
+        return implode(',', self::MEDIA_FIELDS).',children{'.implode(',', $childFields).'}';
     }
 
     /**

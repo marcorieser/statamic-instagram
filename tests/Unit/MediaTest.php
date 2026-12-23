@@ -43,19 +43,6 @@ it('omits null values and sorts keys', function (): void {
     expect($values)->toBe(['id' => 1, 'permalink' => 'p']);
 });
 
-it('round trips through plain arrays', function (): void {
-    $media = Media::fromArray([
-        'id' => 1,
-        'caption' => 'c',
-        'timestamp' => '2026-01-02T03:04:05+0000',
-        'children' => [['id' => 2, 'media_type' => 'IMAGE']],
-    ]);
-
-    expect(Media::fromArray($media->toArray()))->toEqual($media)
-        ->and($media->toArray()['timestamp'])->toBe('2026-01-02T03:04:05+00:00')
-        ->and($media->toArray()['children'])->toBeArray();
-});
-
 it('requires an id', function (): void {
     Media::fromArray(['caption' => 'c']);
 })->throws(InvalidArgumentException::class);

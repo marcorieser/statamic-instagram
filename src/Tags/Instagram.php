@@ -37,7 +37,9 @@ class Instagram extends Tags
         $handle = $this->account();
         $this->refreshToken($handle);
 
-        return $this->guard(fn (Api $api): Collection => $api->feed(...($handle === null ? [] : [$handle]))->take($this->limit())) ?? new Collection;
+        return $this->guard(fn (Api $api): Collection => $api
+            ->feed(...array_filter([$handle]))
+            ->take($this->limit())) ?? new Collection;
     }
 
     /**
@@ -48,7 +50,10 @@ class Instagram extends Tags
         $handle = $this->account();
         $this->refreshToken($handle);
 
-        return $this->guard(fn (Api $api): Media => $api->media($this->params->int('id') ?: throw new InvalidArgumentException('The "id" parameter is required.'), $handle));
+        return $this->guard(fn (Api $api): Media => $api->media(
+            $this->params->int('id') ?: throw new InvalidArgumentException('The "id" parameter is required.'),
+            $handle,
+        ));
     }
 
     /**
@@ -92,6 +97,6 @@ class Instagram extends Tags
 
     protected function limit(): int
     {
-        return $this->params->int('limit') ?: ApiData::int(config()->array('statamic-instagram'), 'limit') ?? 12;
+        return $this->params->int('limit') ?: ApiData::configInt('limit');
     }
 }

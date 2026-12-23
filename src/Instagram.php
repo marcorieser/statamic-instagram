@@ -11,6 +11,7 @@ use MarcoRieser\StatamicInstagram\Graph\Client;
 use MarcoRieser\StatamicInstagram\Graph\RequestFailed;
 use MarcoRieser\StatamicInstagram\Models\Media;
 use MarcoRieser\StatamicInstagram\Models\Profile;
+use Throwable;
 use UnexpectedValueException;
 
 /**
@@ -43,7 +44,7 @@ final readonly class Instagram
      */
     public function feed(string ...$handles): Collection
     {
-        return collect($handles === [] ? [null] : $handles)
+        return collect($handles ?: [null])
             ->flatMap(fn (?string $handle): Collection => $this->accountFeed($this->accounts->get($handle)))
             ->sortByDesc(fn (Media $media): int => $media->timestamp?->getTimestamp() ?? 0)
             ->values();
@@ -76,16 +77,16 @@ final readonly class Instagram
             return true;
         }
 
-        $failed = "instagram:{$account->handle}:token_refresh_failed";
+        $failed = $this->store->key($account->handle, 'token_refresh_failed');
 
         if (Cache::has($failed)) {
             return false;
         }
 
-        return Cache::remember("instagram:{$account->handle}:token_refreshed", now()->addDay(), function () use ($account, $failed): true {
+        return Cache::remember($this->store->key($account->handle, 'token_refreshed'), now()->addDay(), function () use ($account, $failed): true {
             try {
                 (new Client($account))->refreshToken();
-            } catch (RequestFailed $e) {
+            } catch (Throwable $e) {
                 Cache::put($failed, true, now()->addMinutes(15));
 
                 throw $e;
@@ -128,6 +129,6 @@ final readonly class Instagram
 
     private function maxItems(): int
     {
-        return ApiData::int(config()->array('statamic-instagram'), 'max_items') ?? throw new UnexpectedValueException('The config value "statamic-instagram.max_items" must be a number.');
+        return ApiData::configInt('max_items');
     }
 }

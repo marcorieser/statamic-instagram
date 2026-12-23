@@ -50,6 +50,14 @@ it('follows paging until it has enough posts', function (): void {
     Http::assertSentCount(2);
 });
 
+it('never asks for more than 100 posts per page', function (): void {
+    Http::fake(['graph.instagram.com/v22.0/123/media*' => Http::response(['data' => []])]);
+
+    client()->feed('123', 200);
+
+    Http::assertSent(fn (Request $request): bool => $request['limit'] === 100);
+});
+
 it('stops when there is no next page', function (): void {
     Http::fake(['graph.instagram.com/v22.0/123/media*' => Http::response(['data' => [['id' => 1]]])]);
 
