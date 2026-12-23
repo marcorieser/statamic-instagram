@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace MarcoRieser\StatamicInstagram\Tags;
 
+use Closure;
 use Exception;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
-use MarcoRieser\StatamicInstagram\InstagramAPI;
+use MarcoRieser\StatamicInstagram\ApiData;
+use MarcoRieser\StatamicInstagram\Instagram as Api;
 use MarcoRieser\StatamicInstagram\Models\Media;
 use MarcoRieser\StatamicInstagram\Models\Profile;
 use Statamic\Tags\Tags;
@@ -20,21 +21,10 @@ class Instagram extends Tags
      */
     public function profile(): ?Profile
     {
-        try {
-            $api = $this->api();
+        $handle = $this->account();
+        $this->refreshToken($handle);
 
-            $this->refreshAccessToken($api);
-
-            return $api->profile();
-        } catch (Exception $e) {
-            if ($this->shouldLog()) {
-                Log::error($e->getMessage(), ['exception' => $e]);
-
-                return null;
-            }
-
-            throw $e;
-        }
+        return $this->guard(fn (Api $api): Profile => $api->profile($handle));
     }
 
     /**
@@ -44,25 +34,12 @@ class Instagram extends Tags
      */
     public function feed(): Collection
     {
-        try {
-            $api = $this->api();
+        $handle = $this->account();
+        $this->refreshToken($handle);
 
-            if ($limit = $this->params->int('limit')) {
-                $api->setLimit($limit);
-            }
-
-            $this->refreshAccessToken($api);
-
-            return $api->feed();
-        } catch (Exception $e) {
-            if ($this->shouldLog()) {
-                Log::error($e->getMessage(), ['exception' => $e]);
-
-                return new Collection;
-            }
-
-            throw $e;
-        }
+        return $this->guard(fn (Api $api): Collection => $api
+            ->feed(...array_filter([$handle]))
+            ->take($this->limit())) ?? new Collection;
     }
 
     /**
@@ -70,54 +47,56 @@ class Instagram extends Tags
      */
     public function media(): ?Media
     {
-        try {
-            $api = $this->api();
+        $handle = $this->account();
+        $this->refreshToken($handle);
 
-            if (! ($id = $this->params->int('id'))) {
-                throw new InvalidArgumentException('The "id" parameter is required.');
-            }
-
-            $this->refreshAccessToken($api);
-
-            return $api->media($id);
-        } catch (Exception $e) {
-            if ($this->shouldLog()) {
-                Log::error($e->getMessage(), ['exception' => $e]);
-
-                return null;
-            }
-
-            throw $e;
-        }
+        return $this->guard(fn (Api $api): Media => $api->media(
+            $this->params->int('id') ?: throw new InvalidArgumentException('The "id" parameter is required.'),
+            $handle,
+        ));
     }
 
-    protected function api(): InstagramAPI
+    /**
+     * A failing refresh must not stop the tag from rendering the cached data.
+     */
+    protected function refreshToken(?string $handle): void
     {
-        $api = resolve(InstagramAPI::class);
-        $handle = $this->params->get('handle');
-
-        if (is_string($handle) && $handle !== '') {
-            $api->setHandle($handle);
-        }
-
-        return $api;
+        $this->guard(fn (Api $api): bool => $api->refreshToken($handle));
     }
 
-    protected function refreshAccessToken(InstagramAPI $api): void
+    /**
+     * Rethrows in debug mode. Otherwise it reports the exception and returns null, so a failing
+     * API does not break the page.
+     *
+     * @template T
+     *
+     * @param  Closure(Api): T  $callback
+     * @return T|null
+     */
+    protected function guard(Closure $callback): mixed
     {
         try {
-            $api->refreshAccessToken();
+            return $callback(resolve(Api::class));
         } catch (Exception $e) {
-            if (! $this->shouldLog()) {
+            if (app()->hasDebugModeEnabled() && ! app()->isProduction()) {
                 throw $e;
             }
 
-            Log::warning($e->getMessage());
+            report($e);
+
+            return null;
         }
     }
 
-    protected function shouldLog(): bool
+    protected function account(): ?string
     {
-        return app()->isProduction() || ! app()->hasDebugModeEnabled();
+        $handle = $this->params->get('handle');
+
+        return is_string($handle) && $handle !== '' ? $handle : null;
+    }
+
+    protected function limit(): int
+    {
+        return $this->params->int('limit') ?: ApiData::configInt('limit');
     }
 }

@@ -19,13 +19,13 @@ abstract class TestCase extends AddonTestCase
         parent::resolveApplicationConfiguration($app);
 
         $app['config']->set('cache.default', 'array');
-        // Serialize like a real store, so cached objects go through unserialize().
+        // Serialize like a real store, and restore no objects like Laravel 13 does by default (#8).
+        // The addon only caches arrays, so nothing may need an allow-list.
         $app['config']->set('cache.stores.array.serialize', true);
-        // Laravel 13 default: cached objects are only restored for allow-listed classes (#8).
         $app['config']->set('cache.serializable_classes', false);
         $app['config']->set('statamic-instagram.accounts', [
-            ['handle' => 'default', 'login_method' => 'instagram', 'access_token' => 'token', 'user_id' => '123'],
-            ['handle' => 'unified', 'login_method' => 'unified', 'access_token' => 'system-token', 'user_id' => '456'],
+            'default' => ['login' => 'instagram', 'access_token' => 'token', 'user_id' => '123'],
+            'unified' => ['login' => 'unified', 'access_token' => 'system-token', 'user_id' => '456'],
         ]);
     }
 }

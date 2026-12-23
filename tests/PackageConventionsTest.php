@@ -41,9 +41,9 @@ it('documents every config key in the README', function (): void {
     $readme = (string) file_get_contents(__DIR__.'/../README.md');
     $keys = collect(Arr::dot(Arr::except(config()->array('statamic-instagram'), 'accounts')))
         ->keys()
-        ->merge(array_keys(config()->array('statamic-instagram.accounts.0')));
+        ->merge(array_keys(config()->array('statamic-instagram.accounts.default')));
 
-    expect($keys)->toContain('limit', 'cache.duration', 'handle');
+    expect($keys)->toContain('limit', 'max_items', 'cache.ttl', 'access_token');
 
     foreach ($keys as $key) {
         expect($readme)->toContain('`'.$key.'`');

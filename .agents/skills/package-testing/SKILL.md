@@ -28,7 +28,7 @@ There are no coverage or mutation scripts yet. Write tests so that 100% type cov
 
 - `tests/Unit` holds tests that need neither HTTP nor the cache; `tests/Feature` holds tests that use `Http::fake()` and the cache. `tests/Pest.php` binds `tests/TestCase.php` to both.
 - `tests/ArchTest.php` and `tests/PackageConventionsTest.php` check the package as a whole: architecture rules, the README documenting every tag and config key, PHPStan suppressed only inline with an identifier and a reason, and a `covers()` declaration in every test file.
-- `tests/TestCase.php` extends Statamic's `AddonTestCase` and sets the array cache with `serialize` on and `cache.serializable_classes = false`, so cached objects go through a real `unserialize()` like on Laravel 13. Keep that: it is the regression test for issue #8.
+- `tests/TestCase.php` extends Statamic's `AddonTestCase` and sets the array cache with `serialize` on and `cache.serializable_classes = false`, like Laravel 13. Keep that: it is the regression test for issue #8, together with the test that the cache holds only arrays.
 - Fake the API with `Http::fake([...])` and assert requests with `Http::assertSent()` and `assertSentCount()`. Never call Meta.
 - Set config per test with `config([...])`.
 - Test observable behaviour: what a tag or the API returns, which requests are sent, what is cached.

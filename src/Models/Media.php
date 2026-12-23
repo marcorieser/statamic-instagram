@@ -7,16 +7,14 @@ namespace MarcoRieser\StatamicInstagram\Models;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use MarcoRieser\StatamicInstagram\ApiData;
-use MarcoRieser\StatamicInstagram\InstagramAPI;
 use Statamic\Contracts\Data\Augmentable;
 use Statamic\Data\HasAugmentedData;
 
-class Media implements Augmentable
+final readonly class Media implements Augmentable
 {
     use HasAugmentedData;
 
@@ -35,14 +33,12 @@ class Media implements Augmentable
         public ?string $username = null,
         /** @var Collection<int, Media>|null */
         public ?Collection $children = null,
-    ) {
-        $this->cache();
-    }
+    ) {}
 
     /**
      * @param  array<array-key, mixed>  $media
      */
-    public static function fromApiData(array $media): self
+    public static function fromArray(array $media): self
     {
         $id = ApiData::int($media, 'id') ?? throw new InvalidArgumentException('The media data has no valid id.');
         $mediaProductType = ApiData::string($media, 'media_product_type');
@@ -63,7 +59,7 @@ class Media implements Augmentable
             ApiData::string($media, 'thumbnail_url'),
             $timestamp ? Date::parse($timestamp) : null,
             ApiData::string($media, 'username'),
-            $children === [] ? null : collect($children)->map(self::fromApiData(...)),
+            $children === [] ? null : collect($children)->map(self::fromArray(...)),
         );
     }
 
@@ -92,12 +88,27 @@ class Media implements Augmentable
             ->all();
     }
 
-    protected function cache(): void
+    /**
+     * Plain data that can be cached and restored with fromArray().
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
     {
-        Cache::remember(
-            InstagramAPI::cacheKey('media', $this->id),
-            InstagramAPI::cacheExpiry(),
-            fn (): static => $this,
-        );
+        return [
+            'id' => $this->id,
+            'caption' => $this->caption,
+            'comments_count' => $this->comments_count,
+            'is_shared_to_feed' => $this->is_shared_to_feed,
+            'like_count' => $this->like_count,
+            'media_product_type' => $this->media_product_type,
+            'media_type' => $this->media_type,
+            'media_url' => $this->media_url,
+            'permalink' => $this->permalink,
+            'thumbnail_url' => $this->thumbnail_url,
+            'timestamp' => $this->timestamp?->toIso8601String(),
+            'username' => $this->username,
+            'children' => $this->children?->map(fn (self $child): array => $child->toArray())->all(),
+        ];
     }
 }

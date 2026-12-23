@@ -8,7 +8,7 @@ use MarcoRieser\StatamicInstagram\Models\Media;
 covers(Media::class);
 
 it('casts api data', function (): void {
-    $media = Media::fromApiData([
+    $media = Media::fromArray([
         'id' => 1,
         'caption' => 'Hello',
         'comments_count' => '3',
@@ -32,19 +32,17 @@ it('casts api data', function (): void {
 });
 
 it('keeps zero and false values', function (): void {
-    $media = Media::fromApiData(['id' => 1, 'comments_count' => 0, 'like_count' => 0, 'is_shared_to_feed' => false]);
+    $media = Media::fromArray(['id' => 1, 'comments_count' => 0, 'like_count' => 0, 'is_shared_to_feed' => false]);
 
     expect($media->values())->toMatchArray(['comments_count' => 0, 'like_count' => 0, 'is_shared_to_feed' => false]);
 });
 
 it('omits null values and sorts keys', function (): void {
-    $values = Media::fromApiData(['id' => 1, 'permalink' => 'p'])->values();
+    $values = Media::fromArray(['id' => 1, 'permalink' => 'p'])->values();
 
     expect($values)->toBe(['id' => 1, 'permalink' => 'p']);
 });
 
-it('caches itself by id', function (): void {
-    $media = Media::fromApiData(['id' => 99]);
-
-    expect(Cache::get('instagram_media_99'))->toEqual($media);
-});
+it('requires an id', function (): void {
+    Media::fromArray(['caption' => 'c']);
+})->throws(InvalidArgumentException::class);

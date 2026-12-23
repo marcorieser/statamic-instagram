@@ -4,22 +4,11 @@ declare(strict_types=1);
 
 namespace MarcoRieser\StatamicInstagram;
 
-use MarcoRieser\StatamicInstagram\Models\Media;
-use MarcoRieser\StatamicInstagram\Models\Profile;
 use Override;
 use Statamic\Providers\AddonServiceProvider;
 
 class ServiceProvider extends AddonServiceProvider
 {
-    #[Override]
-    public function register(): void
-    {
-        $this->registerSerializableClasses([
-            Media::class,
-            Profile::class,
-        ]);
-    }
-
     #[Override]
     public function bootAddon(): void
     {

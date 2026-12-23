@@ -8,7 +8,7 @@ use Illuminate\Support\Arr;
 use UnexpectedValueException;
 
 /**
- * Reads typed values out of decoded Meta API payloads, which are untyped JSON.
+ * Reads typed values out of decoded Meta API payloads and the addon config, which are untyped.
  */
 final class ApiData
 {
@@ -40,6 +40,21 @@ final class ApiData
         $value = Arr::get($data, $key);
 
         return $value === null ? null : filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+    }
+
+    /**
+     * A number from the addon config, which may be a string when it comes from env().
+     */
+    public static function configInt(string $key): int
+    {
+        return self::int(config()->array('statamic-instagram'), $key)
+            ?? throw new UnexpectedValueException("The config value \"statamic-instagram.$key\" must be a number.");
+    }
+
+    public static function configString(string $key): string
+    {
+        return self::string(config()->array('statamic-instagram'), $key)
+            ?: throw new UnexpectedValueException("The config value \"statamic-instagram.$key\" is missing.");
     }
 
     /**

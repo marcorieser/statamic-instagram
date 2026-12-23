@@ -75,16 +75,16 @@ Publish the config with `php artisan vendor:publish --tag=statamic-instagram-con
 | Key | Default | Description |
 |---|---|---|
 | `limit` | `12` | Default number of posts for `{{ instagram:feed }}`. |
-| `include_child_posts` | `false` | Also fetch the child media of albums, see [Child Media (Album)](#child-media-album). |
-| `cache.key_prefix` | `instagram` | Prefix of every cache key. |
-| `cache.duration` | `86400` | Seconds the API responses are cached. |
+| `max_items` | `50` | Number of posts fetched and cached per account. The `limit` of a tag can not exceed it. |
+| `cache.prefix` | `instagram` | Prefix of every cache key. |
+| `cache.ttl` | `86400` | Seconds until the data is fetched again. |
+| `cache.stale_ttl` | `604800` | If fetching fails, the last good copy is served for up to this many seconds. The exception is reported and a `MarcoRieser\StatamicInstagram\Events\FetchFailed` event is dispatched. |
 
-Each entry of `accounts` has these keys:
+`accounts` is keyed by handle, and the first account is the default. Each account has these keys:
 
 | Key | Description |
 |---|---|
-| `handle` | Name you use for the `handle` parameter. The first account is the default. |
-| `login_method` | `unified` (default, `INSTAGRAM_LOGIN_METHOD`) or `instagram`. |
+| `login` | `unified` (default, `INSTAGRAM_LOGIN_METHOD`) or `instagram`. |
 | `access_token` | The token (`INSTAGRAM_ACCESS_TOKEN`). |
 | `user_id` | Optional (`INSTAGRAM_USER_ID`). Skips the user id lookup and picks one account if a Unified token has several. |
 
@@ -205,7 +205,7 @@ this is handled automatically for you.
 
 If you use the API exclusively in PHP, please make sure that you update the token yourself via the scheduler:
 ```php
-Schedule::call(fn() => app(InstagramAPI::class)->refreshAccessToken())->weekly();
+Schedule::call(fn () => app(\MarcoRieser\StatamicInstagram\Instagram::class)->refreshToken())->weekly();
 ```
 
 Please note that the frequency has to be between one day and the mentioned two months until the token expires.
@@ -213,33 +213,23 @@ Please note that the frequency has to be between one day and the mentioned two m
 
 ### Child Media (Album)
 
-By default, the addon does not fetch child media for e.g. Albums since that requires additional requests to the API.
-Therefore `children` is `null`.
-In case you need child media, you can enable `include_child_posts` in the addon config. 
+The children of an album (`children`) are fetched together with the feed and the media, without extra requests. `children` is `null` for a post without children.
 
 ### Using the API in PHP
 
-There is a dedicated `InstagramAPI` class to interact with the API. Its public methods are:
+The `Instagram` class is stateless. Every method takes the handle of the account it is for, and the default account is the first one in the config:
 
-- `cacheKey(...$parts): string`
-- `profile(): Profile`
-- `feed(): Collection`
-- `getAccount(): Account`
-- `getLimit(): int`
-- `setLimit(int $limit): static`
-- `getUserId(): string`
-- `getHandle(): string`
-- `setHandle(string $handle): static`
-- `media(int $id): ?Media`
-- `refreshAccessToken(): bool`
+- `profile(?string $handle = null): Profile`
+- `feed(string ...$handles): Collection`
+- `media(int $id, ?string $handle = null): Media`
+- `refreshToken(?string $handle = null): bool`
 
-For example, this is how you fetch the feed. This will return you a Collection of `Media` objects.
+`feed()` returns the latest `max_items` posts as a Collection of `Media` objects, newest first. With several handles it merges their feeds. Limit, offset and filters are up to you:
 
 ```php
- return app(\MarcoRieser\StatamicInstagram\InstagramAPI::class)
-    ->setLimit(12)
-    ->setHandle('rickastley')
-    ->feed();
+return app(\MarcoRieser\StatamicInstagram\Instagram::class)
+    ->feed('rickastley')
+    ->take(12);
 ```
 
 ## License
